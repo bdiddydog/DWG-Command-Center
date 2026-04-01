@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DWG Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #070f1e; color: #fff; font-family: 'Barlow', sans-serif; overflow: hidden; }
+.top-bar { background: #0a1628; border-bottom: 2px solid #1b4a8a; padding: 12px 24px; display: flex; align-items: center; gap: 14px; height: 66px; }
+.top-bar .badge { background: linear-gradient(135deg,#1b4a8a,#0d2b5a); border: 2px solid #3a7bd5; border-radius: 10px; width: 42px; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.top-bar .badge .sun { font-size: 16px; line-height: 1; }
+.top-bar .badge .dwg { font-family: 'Barlow Condensed',sans-serif; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; }
+.top-bar h1 { font-family: 'Barlow Condensed',sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 1px; }
+.top-bar p { font-size: 10px; color: #4d7aaa; margin-top: 1px; }
+.spacer { flex: 1; }
+.refresh-info { font-size: 10px; color: #2a4a6a; text-align: right; }
+.refresh-info span { color: #5bc8af; }
+.tab-bar { background: #08111f; border-bottom: 1px solid #1b3a5e; display: flex; padding: 0 24px; }
+.tab { font-family: 'Barlow Condensed',sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 10px 20px; cursor: pointer; border-bottom: 3px solid transparent; color: #2a4a6a; transition: color .2s,border-color .2s; }
+.tab:hover { color: #7ab3e8; }
+.tab.active { color: #fff; border-bottom-color: #3a7bd5; }
+.panels { height: calc(100vh - 106px); }
+.panel { display: none; height: 100%; overflow-y: auto; }
+.panel.active { display: block; }
+
+/* OBS */
+.summary-bar { margin: 20px 20px 0; background: #0a1628; border: 1px solid #1b4a8a; border-radius: 12px; padding: 12px 18px; display: flex; align-items: center; gap: 16px; }
+.sb-title { font-family: 'Barlow Condensed',sans-serif; font-size: 11px; font-weight: 700; color: #3a7bd5; letter-spacing: 2px; text-transform: uppercase; flex-shrink: 0; }
+.sb-stats { display: flex; gap: 20px; flex: 1; }
+.sb-stat .sbl { font-size: 9px; color: #2a4a6a; letter-spacing: 1px; text-transform: uppercase; }
+.sb-stat .sbv { font-family: 'Barlow Condensed',sans-serif; font-size: 18px; font-weight: 800; color: #fff; }
+.refresh-btn { background: #0d2040; border: 1px solid #3a7bd5; border-radius: 8px; color: #7ab3e8; font-family: 'Barlow Condensed',sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 1px; padding: 6px 14px; cursor: pointer; flex-shrink: 0; }
+.refresh-btn:hover { background: #1b4a8a; color: #fff; }
+.obs-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 14px; padding: 16px 20px 0; }
+.station-card { background: #0a1628; border: 1px solid #1b3a5e; border-radius: 14px; overflow: hidden; }
+.station-card:hover { border-color: #3a7bd5; }
+.tempest-card { border-color: #2d6ab8; }
+.sc-hdr { background: #0d2040; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1b3a5e; }
+.tempest-card .sc-hdr { background: #0d2850; }
+.sc-id { font-family: 'Barlow Condensed',sans-serif; font-size: 22px; font-weight: 900; color: #fff; letter-spacing: 2px; }
+.sc-name { font-size: 10px; color: #4d7aaa; margin-top: 1px; }
+.sc-zone { font-size: 9px; color: #3a7bd5; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; text-align: right; }
+.sc-time { font-size: 10px; color: #2a4a6a; text-align: right; margin-top: 2px; }
+.sc-body { padding: 12px 16px; }
+.sc-main { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+.sc-temp { font-family: 'Barlow Condensed',sans-serif; font-size: 52px; font-weight: 900; color: #fff; line-height: 1; }
+.sc-temp .unit { font-size: 20px; color: #4d7aaa; font-weight: 400; }
+.sc-feels { font-size: 10px; color: #5a7fa8; margin-top: 3px; }
+.sc-cond { font-size: 12px; color: #f7c948; font-weight: 600; margin-top: 3px; }
+.sc-right { text-align: right; }
+.sc-hl { font-family: 'Barlow Condensed',sans-serif; font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 3px; }
+.sc-hl .lbl { color: #3a7bd5; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; display: block; }
+.sc-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: 8px; }
+.sc-stat { background: #071220; border-radius: 8px; padding: 6px 4px; text-align: center; }
+.sc-stat .slbl { font-size: 8px; color: #2d6ab8; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.sc-stat .sval { font-family: 'Barlow Condensed',sans-serif; font-size: 15px; font-weight: 800; color: #fff; margin-top: 2px; }
+.sc-stat .ssub { font-size: 9px; color: #4a6888; margin-top: 1px; }
+.sc-raw { margin-top: 8px; background: #040c18; border-radius: 8px; padding: 7px 10px; font-family: 'Courier New',monospace; font-size: 9px; color: #2a5a88; line-height: 1.5; word-break: break-all; }
+.pt { display: inline-block; border-radius: 4px; padding: 2px 8px; font-family: 'Barlow Condensed',sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+.pt-r { background: rgba(91,200,175,.12); border: 1px solid rgba(91,200,175,.3); color: #5bc8af; }
+.pt-f { background: rgba(255,100,60,.1); border: 1px solid rgba(255,100,60,.28); color: #e08050; }
+.pt-s { background: rgba(58,123,213,.12); border: 1px solid rgba(58,123,213,.3); color: #7ab3e8; }
+.loading-pulse { height: 110px; background: #071220; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #1b3a5e; font-family: 'Barlow Condensed',sans-serif; font-size: 14px; letter-spacing: 2px; animation: blink 1.5s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:.4}50%{opacity:1} }
+.quick-links { display: flex; gap: 8px; padding: 14px 20px 20px; flex-wrap: wrap; }
+.ql-btn { background: #0a1628; border: 1px solid #1b3a5e; border-radius: 8px; padding: 7px 12px; font-size: 11px; font-weight: 600; color: #7ab3e8; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: background .2s,border-color .2s; }
+.ql-btn:hover { background: #0d2040; border-color: #3a7bd5; color: #fff; }
+
+/* GENERATOR */
+.gen-layout { display: grid; grid-template-columns: 400px 1fr; height: 100%; }
+.form-panel { background: #0a1628; border-right: 1px solid #1b3a5e; padding: 16px; overflow-y: auto; height: 100%; }
+.output-panel { background: #060e1c; padding: 16px; overflow-y: auto; height: 100%; display: flex; flex-direction: column; gap: 10px; }
+.sh { font-family: 'Barlow Condensed',sans-serif; font-size: 11px; font-weight: 700; color: #3a7bd5; letter-spacing: 2px; text-transform: uppercase; padding: 9px 0 5px; border-bottom: 1px solid #1b3a5e; margin-bottom: 9px; margin-top: 12px; }
+.sh:first-of-type { margin-top: 0; }
+.fr { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+.fr.s { grid-template-columns: 1fr; }
+.fr.t { grid-template-columns: 1fr 1fr 1fr; }
+.field label { font-size: 10px; font-weight: 600; color: #4d7aaa; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 3px; }
+.field input, .field select { width: 100%; background: #071220; border: 1px solid #1b3a5e; border-radius: 6px; color: #fff; font-family: 'Barlow',sans-serif; font-size: 13px; padding: 6px 9px; outline: none; transition: border-color .2s; }
+.field input:focus, .field select:focus { border-color: #3a7bd5; }
+.field select option { background: #0a1628; }
+.hgrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px; }
+.hcell { background: #071220; border: 1px solid #1b3a5e; border-radius: 6px; padding: 5px 3px; }
+.hcell .hl { font-size: 9px; color: #3a7bd5; font-weight: 700; letter-spacing: 1px; text-align: center; margin-bottom: 3px; text-transform: uppercase; }
+.hcell input, .hcell select { width: 100%; background: transparent; border: none; border-bottom: 1px solid #1b3a5e; color: #fff; font-size: 11px; font-family: 'Barlow',sans-serif; padding: 2px; outline: none; margin-bottom: 2px; }
+.dgrid { display: grid; grid-template-columns: repeat(5,1fr); gap: 5px; }
+.dcell { background: #071220; border: 1px solid #1b3a5e; border-radius: 6px; padding: 5px 3px; }
+.dcell .dl { font-size: 9px; color: #3a7bd5; font-weight: 700; letter-spacing: 1px; text-align: center; margin-bottom: 3px; text-transform: uppercase; }
+.dcell input, .dcell select { width: 100%; background: transparent; border: none; border-bottom: 1px solid #1b3a5e; color: #fff; font-size: 11px; font-family: 'Barlow',sans-serif; padding: 2px; outline: none; margin-bottom: 2px; }
+.gen-btn { width: 100%; margin-top: 14px; background: linear-gradient(135deg,#1b4a8a,#2560b0); border: 2px solid #3a7bd5; border-radius: 10px; color: #fff; font-family: 'Barlow Condensed',sans-serif; font-size: 18px; font-weight: 800; letter-spacing: 2px; padding: 13px; cursor: pointer; }
+.gen-btn:hover { background: linear-gradient(135deg,#2560b0,#3a7bd5); }
+.out-tb { display: flex; align-items: center; gap: 10px; }
+.out-tb h2 { font-family: 'Barlow Condensed',sans-serif; font-size: 14px; font-weight: 700; color: #7ab3e8; letter-spacing: 1px; flex: 1; }
+.cp-btn { background: #0d2040; border: 1px solid #3a7bd5; border-radius: 8px; color: #7ab3e8; font-family: 'Barlow Condensed',sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; padding: 8px 18px; cursor: pointer; flex-shrink: 0; }
+.cp-btn:hover { background: #1b4a8a; color: #fff; }
+.cp-btn.copied { background: #0d3320; border-color: #5bc8af; color: #5bc8af; }
+#html-out { flex: 1; background: #040c18; border: 1px solid #1b3a5e; border-radius: 10px; padding: 12px; font-family: 'Courier New',monospace; font-size: 10px; color: #7ab3e8; white-space: pre; overflow: auto; line-height: 1.6; min-height: 300px; }
+.ph { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #1b3a5e; text-align: center; gap: 8px; }
+.ph .big { font-family: 'Barlow Condensed',sans-serif; font-size: 48px; font-weight: 900; }
+.ph p { font-size: 12px; color: #2a4a6a; }
+.af-bar { background: rgba(91,200,175,.08); border: 1px solid rgba(91,200,175,.25); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.af-bar p { font-size: 11px; color: #5bc8af; flex: 1; }
+.af-btn { background: rgba(91,200,175,.12); border: 1px solid rgba(91,200,175,.3); border-radius: 6px; padding: 5px 12px; cursor: pointer; font-family: 'Barlow Condensed',sans-serif; font-size: 12px; font-weight: 700; color: #5bc8af; letter-spacing: 1px; white-space: nowrap; }
+.af-btn:hover { background: rgba(91,200,175,.22); }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="badge"><div class="sun">&#127748;</div><div class="dwg">DWG</div></div>
+  <div><h1>DWG COMMAND CENTER</h1><p>Delaware Weather Guy &middot; Tempest ST-00061619 &middot; NWS PHI</p></div>
+  <div class="spacer"></div>
+  <div class="refresh-info">Last refresh: <span id="last-refresh">&mdash;</span><br>Auto every 5 min</div>
+</div>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('obs')">&#128225; Live Observations</div>
+  <div class="tab" onclick="switchTab('gen')">&#9889; Card Generator</div>
+</div>
+
+<div class="panels">
+
+  <!-- OBS -->
+  <div class="panel active" id="panel-obs">
+    <div class="summary-bar">
+      <div class="sb-title">&#127760; Delaware Statewide</div>
+      <div class="sb-stats">
+        <div class="sb-stat"><div class="sbl">N &middot; Wilmington</div><div class="sbv" id="s-KILG">&mdash;</div></div>
+        <div class="sb-stat"><div class="sbl">C &middot; Dover AFB</div><div class="sbv" id="s-KDOV">&mdash;</div></div>
+        <div class="sb-stat"><div class="sbl">S &middot; Georgetown</div><div class="sbv" id="s-KGED">&mdash;</div></div>
+        <div class="sb-stat"><div class="sbl">Philadelphia</div><div class="sbv" id="s-KPHL">&mdash;</div></div>
+      </div>
+      <button class="refresh-btn" onclick="fetchAll()">&#8635; REFRESH</button>
+    </div>
+    <div class="obs-grid">
+      <div id="c-KILG" class="station-card"><div class="sc-body"><div class="loading-pulse">FETCHING KILG...</div></div></div>
+      <div id="c-KDOV" class="station-card"><div class="sc-body"><div class="loading-pulse">FETCHING KDOV...</div></div></div>
+      <div id="c-KGED" class="station-card"><div class="sc-body"><div class="loading-pulse">FETCHING KGED...</div></div></div>
+      <div id="c-KPHL" class="station-card"><div class="sc-body"><div class="loading-pulse">FETCHING KPHL...</div></div></div>
+    </div>
+    <div class="quick-links">
+      <a class="ql-btn" href="https://www.weather.gov/phi" target="_blank">&#127760; NWS Philadelphia/Mt. Holly</a>
+      <a class="ql-btn" href="https://www.wpc.ncep.noaa.gov/qpf/day1.shtml" target="_blank">&#127783; WPC QPF</a>
+      <a class="ql-btn" href="https://www.spc.noaa.gov/products/outlook/" target="_blank">&#9928; SPC Convective Outlook</a>
+      <a class="ql-btn" href="https://deos.udel.edu" target="_blank">&#128300; DEOS Network (UD)</a>
+      <a class="ql-btn" href="https://www.cocorahs.org" target="_blank">&#9730; CoCoRaHS Rainfall</a>
+      <a class="ql-btn" href="https://tempestwx.com/station/75031/" target="_blank">&#128225; Your Tempest Station</a>
+      <a class="ql-btn" href="https://radar.weather.gov/station/KDIX/standard" target="_blank">&#128225; KDIX Radar</a>
+      <a class="ql-btn" href="https://aviationweather.gov/metar" target="_blank">&#9992; Full METAR View</a>
+    </div>
+  </div>
+
+  <!-- GENERATOR -->
+  <div class="panel" id="panel-gen">
+    <div class="gen-layout">
+      <div class="form-panel">
+        <div id="af-bar" class="af-bar" style="display:none">
+          <p>&#10003; Live obs ready &mdash; autofill current conditions from KILG (Wilmington)</p>
+          <button class="af-btn" onclick="autofill()">AUTOFILL FROM OBS</button>
+        </div>
+
+        <div class="sh">Header</div>
+        <div class="fr">
+          <div class="field"><label>Date</label><input type="text" id="f-date" placeholder="TUE MAR 31"></div>
+          <div class="field"><label>Time of Day</label>
+            <select id="f-tod">
+              <option value="&#127749; MORNING UPDATE">&#127749; Morning</option>
+              <option value="&#9728;&#65039; AFTERNOON UPDATE">&#9728; Afternoon</option>
+              <option value="&#127769; EVENING UPDATE" selected>&#127769; Evening</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sh">Current Conditions</div>
+        <div class="fr t">
+          <div class="field"><label>Temp &deg;F</label><input type="text" id="f-temp" placeholder="67"></div>
+          <div class="field"><label>Feels Like</label><input type="text" id="f-feels" placeholder="67"></div>
+          <div class="field"><label>Humidity %</label><input type="text" id="f-humid" placeholder="61"></div>
+        </div>
+        <div class="fr">
+          <div class="field"><label>Condition</label>
+            <select id="f-cond">
+              <option value="&#9728;&#65039; Sunny">&#9728; Sunny</option>
+              <option value="&#127748; Mostly Sunny">&#127748; Mostly Sunny</option>
+              <option value="&#127748; Partly Cloudy" selected>&#127748; Partly Cloudy</option>
+              <option value="&#127749; Mostly Cloudy">&#127749; Mostly Cloudy</option>
+              <option value="&#127749; Cloudy">&#127749; Cloudy</option>
+              <option value="&#127750; Showers Possible">&#127750; Showers Possible</option>
+              <option value="&#127783; Rain Likely">&#127783; Rain Likely</option>
+              <option value="&#9928; Thunderstorms">&#9928; Thunderstorms</option>
+              <option value="&#10052;&#65039; Snow">&#10052; Snow</option>
+              <option value="&#127787; Foggy">&#127787; Foggy</option>
+            </select>
+          </div>
+          <div class="field"><label>Today High</label><input type="text" id="f-high" placeholder="68"></div>
+        </div>
+        <div class="fr">
+          <div class="field"><label>Today Low</label><input type="text" id="f-low" placeholder="46"></div>
+          <div class="field"><label>Rain Chance %</label><input type="text" id="f-rainpct" placeholder="0"></div>
+        </div>
+
+        <div class="sh">Tempest Data</div>
+        <div class="fr">
+          <div class="field"><label>Wind</label><input type="text" id="f-wind" placeholder="S 1 mph"></div>
+          <div class="field"><label>Wind Note</label><input type="text" id="f-windnote" placeholder="Near calm"></div>
+        </div>
+        <div class="fr t">
+          <div class="field"><label>UV Index</label><input type="text" id="f-uv" placeholder="0"></div>
+          <div class="field"><label>Pressure inHg</label><input type="text" id="f-pres" placeholder="30.1"></div>
+          <div class="field"><label>Trend</label>
+            <select id="f-trend">
+              <option value="rising">&#9650; Rising</option>
+              <option value="falling" selected>&#9660; Falling</option>
+              <option value="steady">&#9644; Steady</option>
+            </select>
+          </div>
+        </div>
+        <div class="fr">
+          <div class="field"><label>Rain Today</label><input type="text" id="f-rain" placeholder="0.00&quot;"></div>
+          <div class="field"><label>Rain Yesterday</label><input type="text" id="f-rainyest" placeholder="0.00&quot;"></div>
+        </div>
+
+        <div class="sh">Sun Info</div>
+        <div class="fr">
+          <div class="field"><label>Sunrise</label><input type="text" id="f-rise" placeholder="6:49 AM"></div>
+          <div class="field"><label>Sunset</label><input type="text" id="f-set" placeholder="7:23 PM"></div>
+        </div>
+        <div class="fr">
+          <div class="field"><label>Stat 3 Label</label><input type="text" id="f-s3l" placeholder="Overnight Lo"></div>
+          <div class="field"><label>Stat 3 Value</label><input type="text" id="f-s3v" placeholder="46&deg;"></div>
+        </div>
+        <div class="fr">
+          <div class="field"><label>Stat 4 Label</label><input type="text" id="f-s4l" placeholder="Tue High"></div>
+          <div class="field"><label>Stat 4 Value</label><input type="text" id="f-s4v" placeholder="81&deg;"></div>
+        </div>
+
+        <div class="sh">Alert (leave blank = none)</div>
+        <div class="fr s"><div class="field"><label>Alert Title</label><input type="text" id="f-at" placeholder="STORM WATCH &middot; WED-THU"></div></div>
+        <div class="fr s"><div class="field"><label>Alert Body</label><input type="text" id="f-ab" placeholder="Thunderstorms likely..."></div></div>
+
+        <div class="sh">Hourly Strip</div>
+        <div class="hgrid" id="hgrid"></div>
+
+        <div class="sh">5-Day Outlook</div>
+        <div class="dgrid" id="dgrid"></div>
+
+        <button class="gen-btn" onclick="generate()">&#9889; GENERATE HTML</button>
+      </div>
+
+      <div class="output-panel">
+        <div class="out-tb">
+          <h2>READY-TO-PASTE GOOGLE SITES HTML</h2>
+          <button class="cp-btn" id="cp-btn" onclick="copyHTML()">COPY</button>
+        </div>
+        <div id="html-out">
+          <div class="ph">
+            <div class="big">&#9889;</div>
+            <p>Fill in the form and click GENERATE HTML</p>
+            <p>Your complete Google Sites code will appear here</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Tab switching
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', (t==='obs'&&i===0)||(t==='gen'&&i===1)));
+  document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+  document.getElementById('panel-'+t).classList.add('active');
+}
+
+// Stations
+const STS = [
+  {id:'KILG',name:'Wilmington Airport',zone:'Northern DE'},
+  {id:'KDOV',name:'Dover Air Force Base',zone:'Central DE'},
+  {id:'KGED',name:'Georgetown / Sussex',zone:'Southern DE'},
+  {id:'KPHL',name:'Philadelphia Intl',zone:'Regional Ref.'}
+];
+let OBS = {};
+
+// Helpers
+const cF = c => c==null?null:Math.round(c*9/5+32);
+const kMph = k => k==null?null:Math.round(k*1.15078);
+function dCard(d) {
+  if(!d) return 'Calm';
+  return ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(d/22.5)%16];
+}
+function rh(tc,tdc) {
+  if(tc==null||tdc==null) return '?';
+  return Math.round(100*Math.exp((17.625*tdc)/(243.04+tdc))/Math.exp((17.625*tc)/(243.04+tc)));
+}
+function fl(tF,h,w) {
+  if(tF>=80&&h>=40){let hi=-42.379+2.049*tF+10.143*h-0.225*tF*h-0.00684*tF*tF-0.0548*h*h+0.00123*tF*tF*h+0.000853*tF*h*h-0.00000199*tF*tF*h*h;return Math.round(hi);}
+  if(tF<=50&&w>=3) return Math.round(35.74+0.6215*tF-35.75*Math.pow(w,.16)+0.4275*tF*Math.pow(w,.16));
+  return tF;
+}
+// NWS API helpers — converts raw NWS JSON properties into display values
+function mpsToMph(v){ return v==null?null:Math.round(v*2.23694); }
+function paToInHg(v){ return v==null?null:(v/3386.39); }
+function mToSM(v){ return v==null?'&mdash;':Math.round(v/1609.34*10)/10; }
+function nwsSky(layers){
+  if(!layers||!layers.length) return 'Clear';
+  const top=layers[layers.length-1].amount||'';
+  if(top==='OVC') return 'Overcast';
+  if(top==='BKN') return 'Mostly Cloudy';
+  if(top==='SCT') return 'Partly Cloudy';
+  if(top==='FEW') return 'Mostly Clear';
+  return 'Clear';
+}
+function icon(s,desc){
+  const d=(desc||'').toLowerCase();
+  if(d.includes('thunder')) return '&#9928;';
+  if(d.includes('rain')||d.includes('shower')||d.includes('drizzle')) return '&#127783;';
+  if(d.includes('snow')) return '&#10052;';
+  if(d.includes('fog')||d.includes('mist')) return '&#127787;';
+  if(s==='Clear'||s==='Mostly Clear') return '&#9728;&#65039;';
+  if(s==='Partly Cloudy') return '&#127748;';
+  return '&#127749;';
+}
+function fmtT(iso){
+  if(!iso) return '&mdash;';
+  const d=new Date(iso);
+  let h=d.getHours(),m=d.getMinutes();
+  const ap=h>=12?'PM':'AM'; h=h%12||12;
+  return h+':'+String(m).padStart(2,'0')+' '+ap+' EDT';
+}
+
+function renderCard(st, props) {
+  const el=document.getElementById('c-'+st.id);
+  if(!props){
+    el.innerHTML='<div class="sc-hdr"><div><div class="sc-id">'+st.id+'</div><div class="sc-name">'+st.name+'</div></div></div><div class="sc-body"><div class="loading-pulse" style="color:#e07050">DATA UNAVAILABLE</div></div>';
+    return;
+  }
+  const tC=props.temperature?.value, dpC=props.dewpoint?.value;
+  const tF=cF(tC), dpF=cF(dpC);
+  const h=props.relativeHumidity?.value!=null?Math.round(props.relativeHumidity.value):rh(tC,dpC);
+  const wsMs=props.windSpeed?.value, wgMs=props.windGust?.value;
+  const ws=mpsToMph(wsMs)||0, wg=mpsToMph(wgMs);
+  const wdir=props.windDirection?.value;
+  const wCard=ws===0?'Calm':dCard(wdir)+' '+ws+' mph';
+  const presRaw=props.barometricPressure?.value, presInHg=paToInHg(presRaw);
+  const alt=presInHg?presInHg.toFixed(2):'&mdash;';
+  const vis=mToSM(props.visibility?.value);
+  const desc=props.textDescription||'';
+  const layers=props.cloudLayers||[];
+  const sk=nwsSky(layers);
+  const ic=icon(sk,desc);
+  const feels=tF?fl(tF,h,ws):tF;
+  const raw=props.rawMessage||'&mdash;';
+  const time=fmtT(props.timestamp);
+  const prev=OBS[st.id]?OBS[st.id].presRaw:null;
+  let tr='';
+  if(prev!=null&&presRaw!=null){
+    const diff=presRaw-prev;
+    tr=Math.abs(diff)<50?'<span class="pt pt-s">&#9644; STEADY</span>':diff>0?'<span class="pt pt-r">&#9650; RISING</span>':'<span class="pt pt-f">&#9660; FALLING</span>';
+  }
+  OBS[st.id]={tC, dpC, wsMs, wgMs, wdir, presRaw, h, desc, layers};
+  el.className='station-card'+(st.id==='KILG'?' tempest-card':'');
+  el.innerHTML=
+    '<div class="sc-hdr"><div><div class="sc-id">'+st.id+(st.id==='KILG'?' &#9733;':'')+'</div><div class="sc-name">'+st.name+'</div></div>'+
+    '<div><div class="sc-zone">'+st.zone+'</div><div class="sc-time">'+time+'</div></div></div>'+
+    '<div class="sc-body"><div class="sc-main">'+
+    '<div><div class="sc-temp">'+(tF!=null?tF:'&mdash;')+'<span class="unit">&deg;F</span></div>'+
+    '<div class="sc-feels">Feels Like '+feels+'&deg; &nbsp;&middot;&nbsp; Dew Pt '+(dpF!=null?dpF:'&mdash;')+'&deg;F</div>'+
+    '<div class="sc-cond">'+ic+' '+(desc||sk)+'</div></div>'+
+    '<div class="sc-right">'+
+    '<div class="sc-hl"><span class="lbl">Humidity</span>'+h+'%</div>'+
+    '<div class="sc-hl"><span class="lbl">Visibility</span>'+vis+' SM</div>'+
+    '<div class="sc-hl"><span class="lbl">Pressure</span>'+alt+'" '+tr+'</div></div></div>'+
+    '<div class="sc-stats">'+
+    '<div class="sc-stat"><div class="slbl">Wind</div><div class="sval">'+wCard+'</div><div class="ssub">'+(wg?'Gust '+wg+' mph':'No gusts')+'</div></div>'+
+    '<div class="sc-stat"><div class="slbl">Humidity</div><div class="sval">'+h+'%</div><div class="ssub">Dew '+(dpF!=null?dpF:'&mdash;')+'&deg;F</div></div>'+
+    '<div class="sc-stat"><div class="slbl">Altimeter</div><div class="sval">'+alt+'"</div><div class="ssub">inHg</div></div>'+
+    '</div><div class="sc-raw">'+raw+'</div></div>';
+  const sum=document.getElementById('s-'+st.id);
+  if(sum&&tF!=null) sum.textContent=tF+'°F';
+}
+
+async function fetchOne(id){
+  const r=await fetch('https://api.weather.gov/stations/'+id+'/observations/latest',{headers:{'Accept':'application/geo+json','User-Agent':'DWG-CommandCenter'}});
+  if(!r.ok) throw new Error(id+' failed');
+  const j=await r.json();
+  return j.properties;
+}
+
+async function fetchAll() {
+  const results=await Promise.allSettled(STS.map(st=>fetchOne(st.id)));
+  results.forEach((res,i)=>{
+    renderCard(STS[i], res.status==='fulfilled'?res.value:null);
+  });
+  const now=new Date(); let h=now.getHours(),m=now.getMinutes();
+  const ap=h>=12?'PM':'AM'; h=h%12||12;
+  document.getElementById('last-refresh').textContent=h+':'+String(m).padStart(2,'0')+' '+ap;
+  if(results.some(r=>r.status==='fulfilled')) document.getElementById('af-bar').style.display='flex';
+}
+fetchAll();
+setInterval(fetchAll,300000);
+
+function autofill() {
+  const o=OBS['KILG']; if(!o) return;
+  const tF=cF(o.tC), h=o.h;
+  const ws=mpsToMph(o.wsMs)||0, wg=mpsToMph(o.wgMs);
+  const dc=dCard(o.wdir), sk=nwsSky(o.layers), desc=o.desc||'';
+  const feels=tF?fl(tF,h,ws):tF;
+  if(tF) document.getElementById('f-temp').value=tF;
+  if(feels) document.getElementById('f-feels').value=feels;
+  if(h) document.getElementById('f-humid').value=h;
+  if(o.presRaw) document.getElementById('f-pres').value=paToInHg(o.presRaw).toFixed(2);
+  document.getElementById('f-wind').value=ws===0?'Calm':dc+' '+ws+' mph';
+  if(wg) document.getElementById('f-windnote').value='Gust '+wg+' mph';
+  const sel=document.getElementById('f-cond');
+  if(/thunder/i.test(desc)) sel.value='&#9928; Thunderstorms';
+  else if(/rain|shower|drizzle/i.test(desc)) sel.value='&#127783; Rain Likely';
+  else if(/snow/i.test(desc)) sel.value='&#10052;&#65039; Snow';
+  else if(/fog|mist/i.test(desc)) sel.value='&#127787; Foggy';
+  else if(sk==='Clear'||sk==='Mostly Clear') sel.value='&#9728;&#65039; Sunny';
+  else if(sk==='Partly Cloudy') sel.value='&#127748; Partly Cloudy';
+  else if(sk==='Mostly Cloudy'||sk==='Overcast') sel.value='&#127749; Mostly Cloudy';
+  const now=new Date();
+  const days=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('f-date').value=days[now.getDay()]+' '+months[now.getMonth()]+' '+now.getDate();
+  switchTab('gen');
+  alert('Autofilled from KILG!\n\nStill add from Tempest:\n- High & Low\n- UV Index\n- Rain today/yesterday\n- Sunrise & Sunset\n- Hourly & 5-day data');
+}
+
+// Build hourly and 5-day inputs
+const ICS=['☀️','🌤','🌥','🌦','🌧','⛈','🌙','❄️','🌫'];
+const HRS=['7AM','8AM','9AM','10AM','11AM','12PM','1PM','2PM','3PM','4PM','5PM','6PM'];
+HRS.forEach((h,i)=>{
+  const d=document.createElement('div'); d.className='hcell';
+  d.innerHTML='<div class="hl">'+h+'</div><select id="hi-'+i+'">'+ICS.map(ic=>'<option>'+ic+'</option>').join('')+'</select><input type="text" id="ht-'+i+'" placeholder="67°">';
+  document.getElementById('hgrid').appendChild(d);
+});
+['TODAY','Day 2','Day 3','Day 4','Day 5'].forEach((day,i)=>{
+  const d=document.createElement('div'); d.className='dcell';
+  d.innerHTML='<div class="dl">Day '+(i+1)+'</div><input type="text" id="dd-'+i+'" placeholder="'+day+'"><select id="di-'+i+'">'+ICS.map(ic=>'<option>'+ic+'</option>').join('')+'</select><input type="text" id="dh-'+i+'" placeholder="81°"><input type="text" id="dp-'+i+'" placeholder="10%">';
+  document.getElementById('dgrid').appendChild(d);
+});
+
+function gv(id){return(document.getElementById(id)||{}).value?.trim()||'';}
+function cic(c){for(const e of['☀️','🌤','🌥','🌦','🌧','⛈','❄️','🌫']){if(c.includes(e))return e;}return'🌤';}
+
+function generate(){
+  const date=gv('f-date')||'TUE MAR 31', tod=gv('f-tod'), temp=gv('f-temp')||'--';
+  const feels=gv('f-feels')||'--', humid=gv('f-humid')||'--', cond=gv('f-cond');
+  const icon_=cic(cond), high=gv('f-high')||'--', low=gv('f-low')||'--';
+  const rp=gv('f-rainpct')||'0', wind=gv('f-wind')||'Calm', wn=gv('f-windnote')||'--';
+  const uv=gv('f-uv')||'0', pres=gv('f-pres')||'--', trend=gv('f-trend');
+  const rain=gv('f-rain')||'0.00"', rainy=gv('f-rainyest')||'0.00"';
+  const rise=gv('f-rise')||'--', set_=gv('f-set')||'--';
+  const s3l=gv('f-s3l')||'Overnight Lo', s3v=gv('f-s3v')||'--';
+  const s4l=gv('f-s4l')||'Tomorrow', s4v=gv('f-s4v')||'--';
+  const at=gv('f-at'), ab=gv('f-ab');
+  const tl=trend==='rising'?'▲ RISING':trend==='falling'?'▼ FALLING':'▬ STEADY';
+  const ti=trend==='rising'?'📈':trend==='falling'?'📉':'➡️';
+  let hh='';
+  HRS.forEach((h,i)=>{
+    const ic=document.getElementById('hi-'+i).value, tmp=document.getElementById('ht-'+i).value||'--°';
+    hh+='      <div class="h-block'+(i===0?' now':'')+'"><div class="h-hr'+(i===0?' eve':'')+'">'+h+'</div><div class="h-ic">'+ic+'</div><div class="h-tmp">'+tmp+'</div></div>\n';
+  });
+  let fh='';
+  for(let i=0;i<5;i++){
+    const dd=document.getElementById('dd-'+i).value||'Day '+(i+1);
+    const di=document.getElementById('di-'+i).value;
+    const dh=document.getElementById('dh-'+i).value||'--°';
+    const dp=document.getElementById('dp-'+i).value||'--%';
+    fh+='      <div class="fd'+(i===0?' today':'')+'"><div class="fd-day'+(i===0?' now':'')+'">'+dd+'</div><div class="fd-ic">'+di+'</div><div class="fd-hi">'+dh+'</div><div class="fd-pct'+(parseInt(dp)>=40?' wet':'')+'">'+dp+'</div></div>\n';
+  }
+  const abar=at?'\n    <div class="alert-bar"><div class="alert-icon">⚠️</div><div class="alert-text"><strong>'+at+'</strong> — '+ab+'</div></div>':'';
+
+  document.getElementById('html-out').textContent='<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<title>DWG Daily — '+date+'</title>\n<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">\n<style>\nbody{margin:0;padding:20px;background:#111;display:flex;justify-content:center;align-items:center;min-height:100vh;}\n*{box-sizing:border-box;margin:0;padding:0;}\n.story-wrap{width:390px;height:693px;position:relative;overflow:hidden;border-radius:18px;font-family:\'Barlow\',sans-serif;background:#040b18;}\n.bg-layer{position:absolute;inset:0;background:radial-gradient(ellipse 340px 260px at 50% 25%,#091e3a 0%,transparent 70%),linear-gradient(175deg,#060f1c 0%,#040b18 100%);}\n.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(30,70,140,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(30,70,140,.07) 1px,transparent 1px);background-size:32px 32px;}\n.scan-line{position:absolute;left:0;right:0;height:2px;z-index:3;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(58,123,213,.4),rgba(180,140,60,.3),transparent);animation:scan 5s ease-in-out infinite;}\n@keyframes scan{0%{top:0%;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}\n.content{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;}\n.s-header{padding:14px 20px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(58,123,213,.22);}\n.logo-row{display:flex;align-items:center;gap:10px;}\n.logo-badge{width:42px;height:42px;background:linear-gradient(135deg,#162f5c,#0a1e40);border:2px solid #2d6ab8;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;}\n.logo-badge .lsun{font-size:16px;line-height:1;}\n.logo-badge .ldwg{font-family:\'Barlow Condensed\',sans-serif;font-size:11px;font-weight:800;color:#fff;letter-spacing:1.5px;}\n.brand-col h1{font-family:\'Barlow Condensed\',sans-serif;font-size:16px;font-weight:800;color:#fff;}\n.brand-col p{font-size:10px;color:#4d7aaa;margin-top:2px;}\n.date-chip{background:rgba(45,106,184,.12);border:1px solid rgba(45,106,184,.3);border-radius:8px;padding:5px 10px;text-align:right;}\n.date-chip .dc-date{font-family:\'Barlow Condensed\',sans-serif;font-size:13px;font-weight:700;color:#fff;}\n.date-chip .dc-eve{font-size:9px;color:#c5a84a;margin-top:1px;letter-spacing:1px;font-family:\'Barlow Condensed\',sans-serif;font-weight:700;}\n.hero-block{padding:11px 20px 7px;display:flex;align-items:flex-start;justify-content:space-between;}\n.temp-display{font-family:\'Barlow Condensed\',sans-serif;font-size:86px;font-weight:900;color:#fff;line-height:.88;letter-spacing:-2px;}\n.temp-unit{font-family:\'Barlow Condensed\',sans-serif;font-size:28px;font-weight:400;color:#4d7aaa;}\n.feels-row{font-size:11px;color:#7aa0c8;margin-top:4px;}\n.feels-row strong{color:#fff;}\n.cond-row{font-family:\'Barlow Condensed\',sans-serif;font-size:20px;font-weight:700;color:#c5a84a;margin-top:4px;}\n.station-pill{display:inline-block;background:rgba(45,106,184,.1);border:1px solid rgba(45,106,184,.28);border-radius:4px;padding:2px 7px;font-size:8px;color:#3d6090;letter-spacing:1px;margin-top:4px;}\n.hero-right{text-align:right;padding-top:2px;}\n.big-icon{font-size:50px;line-height:1;}\n.hi-lo{margin-top:5px;font-family:\'Barlow Condensed\',sans-serif;font-size:17px;font-weight:700;}\n.hi-lo .hi{color:#e0703a;}\n.hi-lo .lo{color:#4d7aaa;}\n.hi-lo .sep{color:#1e3555;margin:0 3px;}\n.overnight-note{font-size:10px;color:#4d7aaa;margin-top:3px;}\n.divider{height:1px;margin:0 20px;background:linear-gradient(90deg,transparent,rgba(45,106,184,.35),rgba(180,140,60,.25),transparent);}\n.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(45,106,184,.12);margin:7px 20px;border-radius:10px;overflow:hidden;border:1px solid rgba(45,106,184,.18);}\n.sg-cell{background:rgba(6,14,30,.88);padding:8px 10px;display:flex;align-items:center;gap:8px;}\n.sg-icon{font-size:18px;flex-shrink:0;}\n.sg-label{font-family:\'Barlow Condensed\',sans-serif;font-size:9px;font-weight:700;color:#2d6ab8;letter-spacing:1.5px;text-transform:uppercase;}\n.sg-val{font-family:\'Barlow Condensed\',sans-serif;font-size:18px;font-weight:800;color:#fff;line-height:1.1;}\n.sg-sub{font-size:9px;color:#4a6888;}\n.pres-bar{margin:0 20px 7px;background:rgba(6,14,30,.88);border:1px solid rgba(45,106,184,.18);border-radius:10px;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;}\n.pres-left{display:flex;align-items:center;gap:10px;}\n.pres-icon{font-size:18px;}\n.pres-label{font-family:\'Barlow Condensed\',sans-serif;font-size:9px;font-weight:700;color:#2d6ab8;letter-spacing:1.5px;text-transform:uppercase;}\n.pres-val{font-family:\'Barlow Condensed\',sans-serif;font-size:18px;font-weight:800;color:#fff;}\n.rising{background:rgba(91,200,175,.12);border:1px solid rgba(91,200,175,.3);border-radius:6px;padding:4px 10px;font-family:\'Barlow Condensed\',sans-serif;font-size:13px;font-weight:800;color:#5bc8af;letter-spacing:1px;}\n.falling{background:rgba(220,100,60,.1);border:1px solid rgba(220,100,60,.28);border-radius:6px;padding:4px 10px;font-family:\'Barlow Condensed\',sans-serif;font-size:13px;font-weight:800;color:#e08050;letter-spacing:1px;}\n.steady{background:rgba(58,123,213,.12);border:1px solid rgba(58,123,213,.3);border-radius:6px;padding:4px 10px;font-family:\'Barlow Condensed\',sans-serif;font-size:13px;font-weight:800;color:#7ab3e8;letter-spacing:1px;}\n.section-label{font-family:\'Barlow Condensed\',sans-serif;font-size:9px;font-weight:700;color:#2d6ab8;letter-spacing:2px;text-transform:uppercase;padding:0 20px;margin-bottom:5px;}\n.hourly-strip{display:flex;gap:1px;background:rgba(45,106,184,.1);margin:0 20px;border-radius:10px;overflow:hidden;border:1px solid rgba(45,106,184,.16);flex-shrink:0;}\n.h-block{flex:1;min-width:0;background:rgba(6,14,30,.9);padding:6px 2px;text-align:center;}\n.h-block.now{background:rgba(14,28,55,.95);border-top:2px solid #c5a84a;}\n.h-hr{font-family:\'Barlow Condensed\',sans-serif;font-size:8px;font-weight:700;color:#4d7aaa;}\n.h-hr.eve{color:#c5a84a;}\n.h-ic{font-size:12px;margin:2px 0;}\n.h-tmp{font-family:\'Barlow Condensed\',sans-serif;font-size:12px;font-weight:800;color:#fff;}\n.fiveday{display:flex;gap:1px;background:rgba(45,106,184,.1);margin:7px 20px 0;border-radius:10px;overflow:hidden;border:1px solid rgba(45,106,184,.16);flex-shrink:0;}\n.fd{flex:1;background:rgba(6,14,30,.9);padding:6px 3px;text-align:center;}\n.fd.today{background:rgba(14,28,55,.95);}\n.fd-day{font-family:\'Barlow Condensed\',sans-serif;font-size:9px;font-weight:700;color:#4d7aaa;}\n.fd-day.now{color:#c5a84a;}\n.fd-ic{font-size:13px;margin:2px 0;}\n.fd-hi{font-family:\'Barlow Condensed\',sans-serif;font-size:13px;font-weight:800;color:#fff;}\n.fd-pct{font-size:9px;color:#4d9a7a;margin-top:1px;}\n.fd-pct.wet{color:#e07050;}\n.alert-bar{margin:7px 20px 0;background:rgba(160,80,20,.1);border:1px solid rgba(220,120,40,.3);border-radius:10px;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;}\n.alert-icon{font-size:16px;flex-shrink:0;}\n.alert-text{font-size:10px;color:#d4954a;line-height:1.4;}\n.alert-text strong{color:#f0b060;font-family:\'Barlow Condensed\',sans-serif;font-size:11px;font-weight:800;letter-spacing:.5px;}\n.sun-row{display:flex;gap:1px;background:rgba(45,106,184,.1);margin:7px 20px 0;border-radius:10px;overflow:hidden;border:1px solid rgba(45,106,184,.16);flex-shrink:0;}\n.sun-cell{flex:1;background:rgba(6,14,30,.9);padding:6px 4px;text-align:center;}\n.sun-label{font-family:\'Barlow Condensed\',sans-serif;font-size:8px;font-weight:700;color:#2d6ab8;letter-spacing:1px;text-transform:uppercase;}\n.sun-icon{font-size:13px;margin:2px 0 1px;}\n.sun-val{font-family:\'Barlow Condensed\',sans-serif;font-size:12px;font-weight:800;color:#fff;}\n.sun-sub{font-size:9px;color:#4a6888;}\n.s-footer{margin-top:auto;padding:6px 20px 11px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(45,106,184,.18);}\n.footer-source{font-size:9px;color:#243650;}\n.footer-handle{font-family:\'Barlow Condensed\',sans-serif;font-size:13px;font-weight:700;color:#2d6ab8;letter-spacing:1px;}\n.live-dot{display:inline-block;width:6px;height:6px;background:#4daa88;border-radius:50%;margin-right:4px;animation:pulse 2s ease-in-out infinite;vertical-align:middle;}\n@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}\n</style>\n</head>\n<body>\n<div class="story-wrap">\n  <div class="bg-layer"></div><div class="bg-grid"></div>\n  <div class="scan-line"></div>\n  <div class="content">\n    <div class="s-header">\n      <div class="logo-row">\n        <div class="logo-badge"><div class="lsun">🌤</div><div class="ldwg">DWG</div></div>\n        <div class="brand-col"><h1>Delaware Weather Guy</h1><p><span class="live-dot"></span>LIVE · Tempest ST-00061619</p></div>\n      </div>\n      <div class="date-chip"><div class="dc-date">'+date+'</div><div class="dc-eve">'+tod+'</div></div>\n    </div>\n    <div class="hero-block">\n      <div class="hero-left">\n        <div class="temp-display">'+temp+'<span class="temp-unit">°F</span></div>\n        <div class="feels-row">Feels Like <strong>'+feels+'°</strong> &nbsp;·&nbsp; Humidity <strong>'+humid+'%</strong></div>\n        <div class="cond-row">'+cond+'</div>\n        <div class="station-pill">PERSONAL WEATHER STATION</div>\n      </div>\n      <div class="hero-right">\n        <div class="big-icon">'+icon_+'</div>\n        <div class="hi-lo"><span class="hi">↑'+high+'°</span><span class="sep">/</span><span class="lo">↓'+low+'°</span></div>\n        <div class="overnight-note">'+rp+'% rain · Wind '+wind+'</div>\n      </div>\n    </div>\n    <div class="divider"></div>\n    <div class="stats-grid">\n      <div class="sg-cell"><div class="sg-icon">💧</div><div class="sg-text"><div class="sg-label">Humidity</div><div class="sg-val">'+humid+'%</div><div class="sg-sub">Tempest station</div></div></div>\n      <div class="sg-cell"><div class="sg-icon">💨</div><div class="sg-text"><div class="sg-label">Wind</div><div class="sg-val">'+wind+'</div><div class="sg-sub">'+wn+'</div></div></div>\n      <div class="sg-cell"><div class="sg-icon">🔆</div><div class="sg-text"><div class="sg-label">UV Index</div><div class="sg-val">'+uv+'</div><div class="sg-sub">Tempest station</div></div></div>\n      <div class="sg-cell"><div class="sg-icon">🌂</div><div class="sg-text"><div class="sg-label">Rain Today</div><div class="sg-val">'+rain+'</div><div class="sg-sub">Yest. '+rainy+'</div></div></div>\n    </div>\n    <div class="pres-bar">\n      <div class="pres-left"><div class="pres-icon">'+ti+'</div><div><div class="pres-label">Barometric Pressure</div><div class="pres-val">'+pres+' inHg</div></div></div>\n      <div class="'+trend+'">'+tl+'</div>\n    </div>\n    <div class="section-label">Hourly Outlook</div>\n    <div class="hourly-strip">\n'+hh+'    </div>\n    <div class="fiveday">\n'+fh+'    </div>'+abar+'\n    <div class="sun-row">\n      <div class="sun-cell"><div class="sun-label">Sunrise</div><div class="sun-icon">🌅</div><div class="sun-val">'+rise+'</div><div class="sun-sub">EDT</div></div>\n      <div class="sun-cell"><div class="sun-label">Sunset</div><div class="sun-icon">🌇</div><div class="sun-val">'+set_+'</div><div class="sun-sub">EDT</div></div>\n      <div class="sun-cell"><div class="sun-label">'+s3l+'</div><div class="sun-icon">🌡️</div><div class="sun-val">'+s3v+'</div><div class="sun-sub">Tempest</div></div>\n      <div class="sun-cell"><div class="sun-label">'+s4l+'</div><div class="sun-icon">☀️</div><div class="sun-val">'+s4v+'</div><div class="sun-sub">Outlook</div></div>\n    </div>\n    <div class="s-footer">\n      <div class="footer-source">Tempest ST-00061619 · KILG · NWS PHI</div>\n      <div class="footer-handle">@DelweatherGuy · #DWG</div>\n    </div>\n  </div>\n</div>\n</body>\n</html>';
+}
+
+function copyHTML(){
+  const t=document.getElementById('html-out').textContent;
+  if(!t||t.includes('Fill in the form')) return;
+  navigator.clipboard.writeText(t).then(()=>{
+    const b=document.getElementById('cp-btn');
+    b.textContent='✓ COPIED!'; b.classList.add('copied');
+    setTimeout(()=>{b.textContent='COPY';b.classList.remove('copied');},2500);
+  });
+}
+</script>
+</body>
+</html>
